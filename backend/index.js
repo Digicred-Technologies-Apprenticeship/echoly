@@ -1,4 +1,6 @@
+require("dotenv").config();
 const express = require("express");
+const mongoose = require("mongoose");
 
 const app = express();
 const PORT = 3000;
@@ -31,6 +33,17 @@ app.use("/api/auth", authRouter);
 const echoesRouter = require("./routes/echoes");
 
 app.use("/api/echoes",echoesRouter);
+
+async function connectDB() {
+  try {
+    await mongoose.connect(process.env.MONGODB_URI);
+    console.log("🧊 MongoDB connected");
+  } catch (error) {
+    console.error("❌ MongoDB connection failed:", error.message);
+  }
+}
+
+connectDB();
 
 app.listen(PORT, () => {
   console.log(`Echoly backend running at http://localhost:${PORT}`);

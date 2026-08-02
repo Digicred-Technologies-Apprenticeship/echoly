@@ -1,59 +1,78 @@
 const express = require("express");
 const router = express.Router();
+const Company = require("../models/Company");
+const Prompt = require("../models/Prompt");
+const Competitor = require("../models/Competitor");
 
-const companies = [
-  { id: 1, name: "StrideFit", industry: "Footwear" },
-  { id: 2, name: "ChaiPoint", industry: "Beverages" }
-];
-
-router.get("/", (req, res) => {
-  res.json(companies);
-});
-
-router.get("/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const company = companies.find(c => c.id === id);
-  if (!company) {
-    return res.status(404).json({ error: "Company not found" });
+router.get("/", async (req, res) => {
+  try {
+    const companies = await Company.find();
+    res.json(companies);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
   }
-  res.json(company);
 });
 
-router.post("/", (req, res) => {
-  const newCompany = {
-    id: companies.length + 1,
-    name: req.body.name,
-    industry: req.body.industry
-  };
-  companies.push(newCompany);
-  res.status(201).json(newCompany);
+router.post("/", async (req, res) => {
+  try {
+    const company = await Company.create({
+      name: req.body.name,
+      industry: req.body.industry,
+      description: req.body.description,
+      owner: req.body.owner
+    });
+    res.status(201).json(company);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
 });
 
-const competitors = [
-  { id: 1, name: "Nike", companyId: 1 },
-  { id: 2, name: "Adidas", companyId: 1 },
-  { id: 3, name: "Tata Tea", companyId: 2 },
-  { id: 4, name: "Wagh Bakri", companyId: 2 }
-];
+router.get("/:id/competitors", async (req, res) => {
+  try {
+    const competitors = await Competitor.find({ company: req.params.id });
+    res.json(competitors);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
 
-router.get("/:id/competitors", (req, res) => {
-  const companyId = Number(req.params.id);
-  const list = competitors.filter(c => c.companyId === companyId);
-  res.json(list);
+    router.post("/:id/competitors", async (req, res) => {
+      try {
+        const competitor = await Competitor.create({
+          name: req.body.name,
+          company: req.params.id
+        });
+        res.status(201).json(competitor);
+      } catch (error) {
+        res.status(400).json({ error: error.message });
+      }
+    });
+
+      router.get("/:id/prompts", async (req, res) => {
+  try {
+    const prompts = await Prompt.find({ company: req.params.id });
+    res.json(prompts);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.post("/:id/prompts", async (req, res) => {
+  try {
+    const prompt = await Prompt.create({
+      text: req.body.text,
+      company: req.params.id
+    });
+    res.status(201).json(prompt);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
 });
 
 router.get("/:id/geoscore", (req, res) => {
   res.json({ companyId: req.params.id, geoScore: 42, note: "Real scoring comes in Week 5" });
 });
 
-router.post("/:id/competitors", (req, res) => {
-  const newCompetitor = {
-    id: competitors.length + 1,
-    name: req.body.name,
-    companyId: Number(req.params.id)
-  };
-  competitors.push(newCompetitor);
-  res.status(201).json(newCompetitor);
-});
+
 
 module.exports = router;
