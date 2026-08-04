@@ -1,8 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const Echo = require("../models/Echo");
+const auth = require("../middleware/auth");
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", auth, async (req, res) => {
   try {
     const echo = await Echo.findById(req.params.id);
     if (!echo) {
