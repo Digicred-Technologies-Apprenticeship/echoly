@@ -4,6 +4,7 @@ const Company = require("../models/Company");
 const Prompt = require("../models/Prompt");
 const Competitor = require("../models/Competitor");
 const auth = require("../middleware/auth");
+const Echo = require("../models/Echo");
 
 router.get("/", auth, async (req, res) => {
   try {
@@ -81,8 +82,34 @@ router.post("/:id/prompts", auth, async (req, res) => {
   }
 });
 
-router.get("/:id/geoscore", (req, res) => {
-  res.json({ companyId: req.params.id, geoScore: 42, note: "Real scoring comes in Week 5" });
+router.get("/:id/geoscore", auth, async (req, res) => {
+  try {
+    const prompts = await Prompt.find({ company: req.params.id });
+    const promptIds = prompts.map(p => p._id);
+
+    const echoes = await Echo.find({ prompt: { $in: promptIds } });
+
+    if (echoes.length === 0) {
+      return res.json({
+        companyId: req.params.id,
+        geoScore: 0,
+        totalEchoes: 0,
+        note: "No runs yet"
+      });
+    }
+
+    const mentionedCount = echoes.filter(e => e.mentioned).length;
+    const geoScore = Math.round((mentionedCount / echoes.length) * 100);
+
+    res.json({
+      companyId: req.params.id,
+      geoScore,
+      mentionedCount,
+      totalEchoes: echoes.length
+    });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
 });
 
 
