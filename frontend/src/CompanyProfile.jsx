@@ -166,6 +166,29 @@ export default function CompanyProfile() {
               {runMessage && !running && (
                 <p className="mt-2 text-sm text-echo-text-muted">{runMessage}</p>
               )}
+
+                            <details className="mt-4 text-sm text-echo-text-muted">
+                <summary className="cursor-pointer underline">How is this score calculated?</summary>
+                <div className="mt-3 space-y-2">
+                  <p>
+                    1. Echoly asks the AI each of your prompts the way a real customer would, without
+                    naming your brand.
+                  </p>
+                  <p>2. It saves every answer and checks whether your brand name appears in it.</p>
+                  <p>
+                    3. Score = answers that mention your brand / total answers. For example, 2 of 6
+                    answers is 33%.
+                  </p>
+                  <p>
+                    4. It also reads the tone around your brand and lists the brands the AI recommended,
+                    with your position in that list.
+                  </p>
+                  <p>
+                    Good to know: this is one AI engine (Gemini), and answers can change a little between
+                    runs, so treat it as a snapshot you re-run over time.
+                  </p>
+                </div>
+              </details>
             </div>
 
             <div className="mt-6 flex gap-3">

@@ -66,6 +66,25 @@ export default function Prompts() {
     setRunningId(null)
   }
 
+  async function handleDelete(promptId) {
+    // deleting a prompt also deletes its saved AI answers, so ask first
+    if (!window.confirm('Delete this prompt and its saved AI answers?')) return
+    const response = await fetch(
+      `http://localhost:3000/api/companies/${id}/prompts/${promptId}`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    )
+    if (!response.ok) {
+      const data = await response.json()
+      alert(data.error || 'Could not delete prompt')
+      return
+    }
+    // keep everyone except the deleted one (a NEW array, so the page updates)
+    setPrompts(prompts.filter((p) => p._id !== promptId))
+  }
+
   return (
     <div className="min-h-screen bg-echo-bg p-8 text-echo-text">
       <div className="mx-auto max-w-2xl">
@@ -98,13 +117,22 @@ export default function Prompts() {
               <div key={p._id} className="rounded-xl border border-echo-border bg-echo-panel px-4 py-3">
                 <div className="flex items-center justify-between gap-3">
                   <span>{p.text}</span>
-                  <button
-                    onClick={() => handleRun(p._id)}
-                    disabled={runningId !== null}
-                    className="shrink-0 rounded-full border border-echo-border px-4 py-1 disabled:opacity-50"
-                  >
-                    {runningId === p._id ? 'Running...' : 'Run'}
-                  </button>
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      onClick={() => handleRun(p._id)}
+                      disabled={runningId !== null}
+                      className="rounded-full border border-echo-border px-4 py-1 disabled:opacity-50"
+                    >
+                      {runningId === p._id ? 'Running...' : 'Run'}
+                    </button>
+                    <button
+                      onClick={() => handleDelete(p._id)}
+                      disabled={runningId !== null}
+                      className="rounded-full border border-echo-border px-4 py-1 text-red-400 disabled:opacity-50"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
 
                 {result && (

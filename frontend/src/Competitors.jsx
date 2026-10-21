@@ -43,6 +43,23 @@ export default function Competitors() {
     setName('')
   }
 
+  async function handleDelete(competitorId) {
+    const response = await fetch(
+      `http://localhost:3000/api/companies/${id}/competitors/${competitorId}`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    )
+    if (!response.ok) {
+      const data = await response.json()
+      alert(data.error || 'Could not delete competitor')
+      return
+    }
+    // keep everyone except the deleted one (a NEW array, so the page updates)
+    setCompetitors(competitors.filter((c) => c._id !== competitorId))
+  }
+
   return (
     <div className="min-h-screen bg-echo-bg p-8 text-echo-text">
       <div className="mx-auto max-w-2xl">
@@ -66,8 +83,17 @@ export default function Competitors() {
             <p className="text-echo-text-muted">No competitors yet. Add your first one above.</p>
           )}
           {competitors.map((c) => (
-            <div key={c._id} className="rounded-xl border border-echo-border bg-echo-panel px-4 py-3">
-              {c.name}
+            <div
+              key={c._id}
+              className="flex items-center justify-between gap-3 rounded-xl border border-echo-border bg-echo-panel px-4 py-3"
+            >
+              <span>{c.name}</span>
+              <button
+                onClick={() => handleDelete(c._id)}
+                className="shrink-0 rounded-full border border-echo-border px-4 py-1 text-sm text-red-400"
+              >
+                Delete
+              </button>
             </div>
           ))}
         </div>
