@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-echo-bg: #0F0D0B;
+  --color-echo-panel: #1A1712;
+  --color-echo-border: #332C22;
+  --color-echo-text: #F5F1E8;
+  --color-echo-text-muted: #C9BFAE;
+  --color-echo-accent: #8FBFA0;
+
+  --font-display: 'Instrument Sans', sans-serif;
+  --font-sans: 'Inter', sans-serif;
+}
+
+body {
+  margin: 0;
+}

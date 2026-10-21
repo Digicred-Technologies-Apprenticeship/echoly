@@ -8,32 +8,23 @@ const { analyzeAnswer } = require("../services/analyze");
 const Company = require("../models/Company");
 const Competitor = require("../models/Competitor");
 
-
-router.get("/",auth, async (req, res) => {
-  try {
-    const prompts = await Prompt.find();
-    res.json(prompts);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }   
-});
-
-router.post("/", auth, async (req, res) => {
-  try {
-    const prompt = await Prompt.create({
-      text: req.body.text,
-      company: req.body.company
-    });
-    res.status(201).json(prompt);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-});
+// Finds a prompt ONLY if its company belongs to the logged-in user.
+// Returns { prompt, company } or null.
+async function getMyPrompt(promptId, userId) {
+  const prompt = await Prompt.findById(promptId);
+  if (!prompt) return null;
+  const company = await Company.findOne({ _id: prompt.company, owner: userId });
+  if (!company) return null;
+  return { prompt, company };
+}
 
 router.get("/:id/echoes", auth, async (req, res) => {
   try {
-    const promptId = req.params.id;
-    const list = await Echo.find({ prompt: req.params.id });
+    const mine = await getMyPrompt(req.params.id, req.userId);
+    if (!mine) {
+      return res.status(404).json({ error: "Prompt not found" });
+    }
+    const list = await Echo.find({ prompt: mine.prompt._id });
     res.json(list);
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -42,14 +33,14 @@ router.get("/:id/echoes", auth, async (req, res) => {
 
 router.post("/:id/run", auth, async (req, res) => {
   try {
-    const prompt = await Prompt.findById(req.params.id);
-    if (!prompt) {
+    const mine = await getMyPrompt(req.params.id, req.userId);
+    if (!mine) {
       return res.status(404).json({ error: "Prompt not found" });
     }
+    const { prompt, company } = mine;
 
-    const company = await Company.findById(prompt.company);
-    const competitors = await Competitor.find({ company: prompt.company });
-    const competitorNames = competitors.map(c => c.name);
+    const competitors = await Competitor.find({ company: company._id });
+    const competitorNames = competitors.map((c) => c.name);
 
     const answer = await askEngine(prompt.text);
 
@@ -60,12 +51,12 @@ router.post("/:id/run", auth, async (req, res) => {
       engine: "gemini",
       responseText: answer,
       mentioned: analysis.mentioned,
-      sentiment: analysis.sentiment
+      sentiment: analysis.sentiment,
     });
 
     res.status(201).json({
       echo,
-      competitorsMentioned: analysis.competitorsMentioned
+      competitorsMentioned: analysis.competitorsMentioned,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

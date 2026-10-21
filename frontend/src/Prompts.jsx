@@ -1,0 +1,136 @@
+import { useState, useEffect } from 'react'
+import { useParams, Navigate } from 'react-router-dom'
+
+export default function Prompts() {
+  const { id } = useParams()
+  const token = localStorage.getItem('token')
+
+  const [prompts, setPrompts] = useState([])
+  const [text, setText] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  // new whiteboards for running
+  const [runningId, setRunningId] = useState(null)
+  const [results, setResults] = useState({})
+
+  useEffect(() => {
+    if (!token) return
+    fetch(`http://localhost:3000/api/companies/${id}/prompts`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setPrompts(data)
+        setLoading(false)
+      })
+  }, [id])
+
+  // doorman stays AFTER the hooks
+  if (!token) return <Navigate to="/login" />
+
+  async function handleAdd(e) {
+    e.preventDefault()
+    const response = await fetch(`http://localhost:3000/api/companies/${id}/prompts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ text }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      alert(data.error || 'Could not add prompt')
+      return
+    }
+    setPrompts([...prompts, data])
+    setText('')
+  }
+
+  async function handleRun(promptId) {
+    setRunningId(promptId)
+    try {
+      const response = await fetch(`http://localhost:3000/api/prompts/${promptId}/run`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        alert(data.error || 'Run failed')
+      } else {
+        setResults({ ...results, [promptId]: data })
+      }
+    } catch (error) {
+      alert('Could not reach the server')
+    }
+    setRunningId(null)
+  }
+
+  return (
+    <div className="min-h-screen bg-echo-bg p-8 text-echo-text">
+      <div className="mx-auto max-w-2xl">
+        <h1 className="font-display text-3xl">Prompts</h1>
+        <p className="mt-1 text-echo-text-muted">
+          Questions people might ask an AI, where your brand should show up.
+        </p>
+
+        <form onSubmit={handleAdd} className="mt-6 flex gap-3">
+          <input
+            className="flex-1 rounded-lg border border-echo-border bg-echo-panel px-3 py-2 text-echo-text outline-none"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="e.g. What is the best running shoe brand?"
+          />
+          <button type="submit" className="rounded-full bg-white px-5 py-2 text-black">
+            Add
+          </button>
+        </form>
+
+        <div className="mt-6 space-y-3">
+          {loading && <p className="text-echo-text-muted">Loading...</p>}
+          {!loading && prompts.length === 0 && (
+            <p className="text-echo-text-muted">No prompts yet. Add your first one above.</p>
+          )}
+
+          {prompts.map((p) => {
+            const result = results[p._id]
+            return (
+              <div key={p._id} className="rounded-xl border border-echo-border bg-echo-panel px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span>{p.text}</span>
+                  <button
+                    onClick={() => handleRun(p._id)}
+                    disabled={runningId !== null}
+                    className="shrink-0 rounded-full border border-echo-border px-4 py-1 disabled:opacity-50"
+                  >
+                    {runningId === p._id ? 'Running...' : 'Run'}
+                  </button>
+                </div>
+
+                {result && (
+                  <div className="mt-3 space-y-1 border-t border-echo-border pt-3 text-sm text-echo-text-muted">
+                    <p>
+                      Brand mentioned:{' '}
+                      <span className="text-echo-text">{result.echo.mentioned ? 'Yes' : 'No'}</span>
+                    </p>
+                    <p>
+                      Tone: <span className="text-echo-text">{result.echo.sentiment}</span>
+                    </p>
+                    <p>
+                      Competitors mentioned:{' '}
+                      <span className="text-echo-text">
+                        {result.competitorsMentioned.length > 0
+                          ? result.competitorsMentioned.join(', ')
+                          : 'None'}
+                      </span>
+                    </p>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
