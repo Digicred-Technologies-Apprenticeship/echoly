@@ -13,6 +13,9 @@ export default function Prompts() {
   const [runningId, setRunningId] = useState(null)
   const [results, setResults] = useState({})
 
+  // one whiteboard for the latest problem, so nothing needs a browser popup
+  const [error, setError] = useState('')
+
   useEffect(() => {
     if (!token) return
     fetch(`http://localhost:3000/api/companies/${id}/prompts`, {
@@ -40,9 +43,10 @@ export default function Prompts() {
     })
     const data = await response.json()
     if (!response.ok) {
-      alert(data.error || 'Could not add prompt')
+      setError(data.error || 'Could not add prompt')
       return
     }
+    setError('')
     setPrompts([...prompts, data])
     setText('')
   }
@@ -56,12 +60,14 @@ export default function Prompts() {
       })
       const data = await response.json()
       if (!response.ok) {
-        alert(data.error || 'Run failed')
+        setError(data.error || 'Run failed. The AI may have reached its daily limit.')
       } else {
+        setError('')
         setResults({ ...results, [promptId]: data })
       }
-    } catch (error) {
-      alert('Could not reach the server')
+    } catch (err) {
+      // named err, not error, so it doesn't cover up the error whiteboard above
+      setError('Could not reach the server. Check that the backend is running.')
     }
     setRunningId(null)
   }
@@ -78,9 +84,10 @@ export default function Prompts() {
     )
     if (!response.ok) {
       const data = await response.json()
-      alert(data.error || 'Could not delete prompt')
+      setError(data.error || 'Could not delete prompt')
       return
     }
+    setError('')
     // keep everyone except the deleted one (a NEW array, so the page updates)
     setPrompts(prompts.filter((p) => p._id !== promptId))
   }
@@ -104,6 +111,24 @@ export default function Prompts() {
             Add
           </button>
         </form>
+
+        {/* every problem shows up here, in the page's own styling */}
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200"
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError('')}
+              aria-label="Dismiss this message"
+              className="shrink-0 text-red-300"
+            >
+              &#10005;
+            </button>
+          </div>
+        )}
 
         <div className="mt-6 space-y-3">
           {loading && <p className="text-echo-text-muted">Loading...</p>}
@@ -145,7 +170,7 @@ export default function Prompts() {
                       Tone: <span className="text-echo-text">{result.echo.sentiment}</span>
                     </p>
                     <p>
-                      Competitors mentioned:{' '}
+                      Tracked competitors:{' '}
                       <span className="text-echo-text">
                         {result.competitorsMentioned.length > 0
                           ? result.competitorsMentioned.join(', ')
