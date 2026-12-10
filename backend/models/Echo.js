@@ -22,6 +22,12 @@ const echoSchema = new mongoose.Schema(
             type: String,
             enum: ["positive", "neutral", "negative"],
             default: "neutral"
+        },
+        // The brands the AI listed, in order. Worked out once when the answer
+        // is saved, not every time the Results page is opened.
+        brands: {
+            type: [String],
+            default: []
         }
     },
     { timestamps: true }

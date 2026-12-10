@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Navigate } from 'react-router-dom'
+import { PageHeader, Card, Button, Input, Alert, Loading, Empty } from './ui'
 
 export default function Competitors() {
   const { id } = useParams()
@@ -8,6 +9,7 @@ export default function Competitors() {
   const [competitors, setCompetitors] = useState([])
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (!token) return
@@ -36,9 +38,10 @@ export default function Competitors() {
     })
     const data = await response.json()
     if (!response.ok) {
-      alert(data.error || 'Could not add competitor')
+      setError(data.error || 'Could not add competitor')
       return
     }
+    setError('')
     setCompetitors([...competitors, data])
     setName('')
   }
@@ -53,51 +56,50 @@ export default function Competitors() {
     )
     if (!response.ok) {
       const data = await response.json()
-      alert(data.error || 'Could not delete competitor')
+      setError(data.error || 'Could not delete competitor')
       return
     }
+    setError('')
     // keep everyone except the deleted one (a NEW array, so the page updates)
     setCompetitors(competitors.filter((c) => c._id !== competitorId))
   }
 
   return (
-    <div className="min-h-screen bg-echo-bg p-8 text-echo-text">
-      <div className="mx-auto max-w-2xl">
-        <h1 className="font-display text-3xl">Competitors</h1>
+    <>
+      <PageHeader
+        title="Competitors"
+        subtitle="The brands you want to be compared against in AI answers."
+      />
 
-        <form onSubmit={handleAdd} className="mt-6 flex gap-3">
-          <input
-            className="flex-1 rounded-lg border border-echo-border bg-echo-panel px-3 py-2 text-echo-text outline-none"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Competitor name, e.g. Puma"
-          />
-          <button type="submit" className="rounded-full bg-white px-5 py-2 text-black">
-            Add
-          </button>
-        </form>
+      <Alert message={error} onDismiss={() => setError('')} />
 
-        <div className="mt-6 space-y-3">
-          {loading && <p className="text-echo-text-muted">Loading...</p>}
-          {!loading && competitors.length === 0 && (
-            <p className="text-echo-text-muted">No competitors yet. Add your first one above.</p>
-          )}
-          {competitors.map((c) => (
-            <div
-              key={c._id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-echo-border bg-echo-panel px-4 py-3"
-            >
-              <span>{c.name}</span>
-              <button
-                onClick={() => handleDelete(c._id)}
-                className="shrink-0 rounded-full border border-echo-border px-4 py-1 text-sm text-red-400"
-              >
-                Delete
-              </button>
-            </div>
-          ))}
-        </div>
+      <form onSubmit={handleAdd} className="mb-6 flex gap-3">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Competitor name, e.g. Envoy"
+        />
+        <Button type="submit" className="shrink-0">
+          Add
+        </Button>
+      </form>
+
+      {loading && <Loading />}
+
+      {!loading && competitors.length === 0 && (
+        <Empty>No competitors yet. Add your first one above.</Empty>
+      )}
+
+      <div className="space-y-3">
+        {competitors.map((c) => (
+          <Card key={c._id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <span>{c.name}</span>
+            <Button look="danger" onClick={() => handleDelete(c._id)} className="shrink-0">
+              Delete
+            </Button>
+          </Card>
+        ))}
       </div>
-    </div>
+    </>
   )
 }

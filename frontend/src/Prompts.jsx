@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Navigate } from 'react-router-dom'
+import { PageHeader, Card, Button, Input, Alert, Badge, Loading, Empty } from './ui'
 
 export default function Prompts() {
   const { id } = useParams()
@@ -93,97 +94,76 @@ export default function Prompts() {
   }
 
   return (
-    <div className="min-h-screen bg-echo-bg p-8 text-echo-text">
-      <div className="mx-auto max-w-2xl">
-        <h1 className="font-display text-3xl">Prompts</h1>
-        <p className="mt-1 text-echo-text-muted">
-          Questions people might ask an AI, where your brand should show up.
-        </p>
+    <>
+      <PageHeader
+        title="Prompts"
+        subtitle="Questions a real customer might ask an AI, where your brand should show up."
+      />
 
-        <form onSubmit={handleAdd} className="mt-6 flex gap-3">
-          <input
-            className="flex-1 rounded-lg border border-echo-border bg-echo-panel px-3 py-2 text-echo-text outline-none"
+      <Alert message={error} onDismiss={() => setError('')} />
+
+      <Card className="mb-8 p-5">
+        <form onSubmit={handleAdd} className="flex flex-col gap-3 sm:flex-row">
+          <Input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="e.g. What is the best running shoe brand?"
+            placeholder="e.g. What are the best visitor management systems for offices?"
           />
-          <button type="submit" className="rounded-full bg-white px-5 py-2 text-black">
-            Add
-          </button>
+          <Button type="submit" className="shrink-0">
+            Add prompt
+          </Button>
         </form>
+      </Card>
 
-        {/* every problem shows up here, in the page's own styling */}
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200"
-          >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setError('')}
-              aria-label="Dismiss this message"
-              className="shrink-0 text-red-300"
-            >
-              &#10005;
-            </button>
-          </div>
-        )}
+      {loading && <Loading />}
 
-        <div className="mt-6 space-y-3">
-          {loading && <p className="text-echo-text-muted">Loading...</p>}
-          {!loading && prompts.length === 0 && (
-            <p className="text-echo-text-muted">No prompts yet. Add your first one above.</p>
-          )}
+      {!loading && prompts.length === 0 && (
+        <Empty>No prompts yet. Add your first one above.</Empty>
+      )}
 
-          {prompts.map((p) => {
-            const result = results[p._id]
-            return (
-              <div key={p._id} className="rounded-xl border border-echo-border bg-echo-panel px-4 py-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span>{p.text}</span>
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      onClick={() => handleRun(p._id)}
-                      disabled={runningId !== null}
-                      className="rounded-full border border-echo-border px-4 py-1 disabled:opacity-50"
-                    >
-                      {runningId === p._id ? 'Running...' : 'Run'}
-                    </button>
-                    <button
-                      onClick={() => handleDelete(p._id)}
-                      disabled={runningId !== null}
-                      className="rounded-full border border-echo-border px-4 py-1 text-red-400 disabled:opacity-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
+      <div className="space-y-3">
+        {prompts.map((p) => {
+          const result = results[p._id]
+          return (
+            <Card key={p._id} className="px-5 py-4">
+              <div className="flex items-start justify-between gap-4">
+                <p className="leading-relaxed">{p.text}</p>
+                <div className="flex shrink-0 gap-2">
+                  <Button
+                    look="secondary"
+                    onClick={() => handleRun(p._id)}
+                    disabled={runningId !== null}
+                  >
+                    {runningId === p._id ? 'Running...' : 'Run'}
+                  </Button>
+                  <Button
+                    look="danger"
+                    onClick={() => handleDelete(p._id)}
+                    disabled={runningId !== null}
+                  >
+                    Delete
+                  </Button>
                 </div>
-
-                {result && (
-                  <div className="mt-3 space-y-1 border-t border-echo-border pt-3 text-sm text-echo-text-muted">
-                    <p>
-                      Brand mentioned:{' '}
-                      <span className="text-echo-text">{result.echo.mentioned ? 'Yes' : 'No'}</span>
-                    </p>
-                    <p>
-                      Tone: <span className="text-echo-text">{result.echo.sentiment}</span>
-                    </p>
-                    <p>
-                      Tracked competitors:{' '}
-                      <span className="text-echo-text">
-                        {result.competitorsMentioned.length > 0
-                          ? result.competitorsMentioned.join(', ')
-                          : 'None'}
-                      </span>
-                    </p>
-                  </div>
-                )}
               </div>
-            )
-          })}
-        </div>
+
+              {result && (
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-echo-border pt-4">
+                  <Badge tone={result.echo.mentioned ? 'good' : 'bad'}>
+                    {result.echo.mentioned ? 'Brand mentioned' : 'Brand not mentioned'}
+                  </Badge>
+                  <Badge>Tone: {result.echo.sentiment}</Badge>
+                  <Badge>
+                    Tracked competitors:{' '}
+                    {result.competitorsMentioned.length > 0
+                      ? result.competitorsMentioned.join(', ')
+                      : 'none'}
+                  </Badge>
+                </div>
+              )}
+            </Card>
+          )
+        })}
       </div>
-    </div>
+    </>
   )
 }

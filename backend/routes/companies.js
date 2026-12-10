@@ -46,6 +46,7 @@ async function runOnePrompt(prompt, company, competitorNames) {
       responseText: answer,
       mentioned: analysis.mentioned,
       sentiment: analysis.sentiment,
+      brands: extractBrands(answer),
     });
     return {
       promptId: prompt._id,
@@ -270,7 +271,12 @@ router.get("/:id/results", auth, async (req, res) => {
       let brands = [];
       let rank = null; // where your brand sits in the AI's list (1 = first)
       if (echo) {
-        brands = extractBrands(echo.responseText);
+        // Answers saved before brands were stored on the Echo still work:
+        // fall back to reading them from the text on the fly.
+        brands =
+          echo.brands && echo.brands.length > 0
+            ? echo.brands
+            : extractBrands(echo.responseText);
         const idx = brands.findIndex((b) =>
           b.toLowerCase().includes(company.name.toLowerCase())
         );

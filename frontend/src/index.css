@@ -1,12 +1,33 @@
 @import "tailwindcss";
 
+/* Echoly's colours live here and nowhere else.
+ *
+ * Everything is warm: the darks have a brown bias, the lights are cream, and
+ * the accent is a warm clay. Keeping one temperature is what makes a palette
+ * look designed instead of assembled.
+ *
+ * Two jobs, kept separate on purpose:
+ *   accent    = the brand. Nav, buttons, labels, the score.
+ *   positive / negative = data only. Whether a brand was mentioned or not.
+ *
+ * If the brand colour is also the "good" colour, the brand stops meaning
+ * anything, so these never swap roles.
+ */
 @theme {
   --color-echo-bg: #0F0D0B;
   --color-echo-panel: #1A1712;
   --color-echo-border: #332C22;
   --color-echo-text: #F5F1E8;
   --color-echo-text-muted: #C9BFAE;
-  --color-echo-accent: #8FBFA0;
+
+  /* brand - the cream's own hue (~40deg) at full saturation, so it belongs
+     to the same family as every neutral above it */
+  --color-echo-accent: #E0A83C;
+  --color-echo-accent-soft: #2A2113;
+
+  /* data */
+  --color-echo-positive: #8FBFA0;
+  --color-echo-negative: #E0776C;
 
   --font-display: 'Instrument Sans', sans-serif;
   --font-sans: 'Inter', sans-serif;
@@ -22,4 +43,14 @@ button {
 
 button:disabled {
   cursor: not-allowed;
+}
+
+/* Anchor links from the top nav shouldn't land with the heading jammed
+ * against the top of the window. */
+html {
+  scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: 2rem;
 }

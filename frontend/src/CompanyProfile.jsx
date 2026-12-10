@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { useParams, Navigate, Link } from 'react-router-dom'
+import { useParams, Navigate } from 'react-router-dom'
+import { Card, Button, Input, Alert, Loading } from './ui'
 
 export default function CompanyProfile() {
   const { id } = useParams()
@@ -8,6 +9,7 @@ export default function CompanyProfile() {
   const [company, setCompany] = useState(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [error, setError] = useState('')
 
   // whiteboards for editing
   const [editing, setEditing] = useState(false)
@@ -76,9 +78,10 @@ export default function CompanyProfile() {
     })
     const data = await response.json()
     if (!response.ok) {
-      alert(data.error || 'Could not save')
+      setError(data.error || 'Could not save')
       return
     }
+    setError('')
     setCompany(data)
     setEditing(false)
   }
@@ -93,8 +96,9 @@ export default function CompanyProfile() {
       })
       const data = await response.json()
       if (!response.ok) {
-        alert(data.error || 'Run failed')
+        setError(data.error || 'Run failed. The AI may have reached its daily limit.')
       } else {
+        setError('')
         await loadScore()
         let message = `Ran ${data.ran} prompt${data.ran === 1 ? '' : 's'}.`
         if (data.failed > 0) {
@@ -102,121 +106,149 @@ export default function CompanyProfile() {
         }
         setRunMessage(message)
       }
-    } catch (error) {
-      alert('Could not reach the server')
+    } catch (err) {
+      setError('Could not reach the server. Check that the backend is running.')
     }
     setRunning(false)
   }
 
-  if (loading) return <p className="p-8 text-echo-text-muted">Loading...</p>
-  if (notFound) return <p className="p-8 text-echo-text">Company not found.</p>
+  if (loading) return <Loading />
+  if (notFound) return <p>Company not found.</p>
 
-  const inputClass =
-    'w-full rounded-lg border border-echo-border bg-echo-bg px-3 py-2 text-echo-text outline-none'
+  const hasRuns = score && score.totalEchoes > 0
+
+  // The edit form replaces the page, so there is only ever one thing to look at.
+  if (editing) {
+    return (
+      <>
+        <h1 className="mb-6 font-display text-3xl">Edit company</h1>
+        <Alert message={error} onDismiss={() => setError('')} />
+        <Card className="space-y-4 p-6">
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Company name" />
+          <Input
+            value={industry}
+            onChange={(e) => setIndustry(e.target.value)}
+            placeholder="Industry"
+          />
+          <Input
+            as="textarea"
+            rows="4"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="What does this company sell? This helps you write better prompts."
+          />
+          <div className="flex gap-3 pt-2">
+            <Button onClick={handleSave}>Save</Button>
+            <Button look="secondary" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </div>
+        </Card>
+      </>
+    )
+  }
 
   return (
-    <div className="min-h-screen bg-echo-bg p-8 text-echo-text">
-      <div className="mx-auto max-w-2xl rounded-2xl border border-echo-border bg-echo-panel p-6">
-        {editing ? (
-          <div className="space-y-3">
-            <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="Company name" />
-            <input className={inputClass} value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Industry" />
-            <textarea className={inputClass} rows="4" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" />
-            <div className="flex gap-3">
-              <button onClick={handleSave} className="rounded-full bg-white px-5 py-2 text-black">Save</button>
-              <button onClick={() => setEditing(false)} className="rounded-full border border-echo-border px-5 py-2">Cancel</button>
-            </div>
-          </div>
+    <>
+      {/* Name and industry, with the industry as a quiet label above it. */}
+      <div className="mb-10 flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm tracking-wide text-echo-accent">{company.industry}</p>
+          <h1 className="mt-1 font-display text-4xl tracking-tight">{company.name}</h1>
+        </div>
+        <Button look="secondary" onClick={startEdit} className="shrink-0">
+          Edit
+        </Button>
+      </div>
+
+      <Alert message={error} onDismiss={() => setError('')} />
+
+      {/* The score is the point of the product, so it gets the biggest space. */}
+      <Card className="p-8">
+        <p className="text-sm tracking-wide text-echo-text-muted">GEO SCORE</p>
+
+        {hasRuns ? (
+          <>
+            {/* The score uses the brand colour, not green. A 0% score shown in
+                green would read as "good", which would be a lie. */}
+            <p className="mt-2 font-display text-7xl leading-none tracking-tight text-echo-accent">
+              {Math.round(score.geoScore)}
+              <span className="text-4xl text-echo-text-muted">%</span>
+            </p>
+            <p className="mt-3 max-w-md text-echo-text-muted">
+              {company.name} appeared in {score.mentionedCount} of {score.totalEchoes} AI answers.
+            </p>
+          </>
         ) : (
           <>
-            <h1 className="font-display text-3xl">{company.name}</h1>
-            <p className="mt-1 text-echo-text-muted">{company.industry}</p>
-            <p className="mt-4">{company.description || 'No description yet.'}</p>
-            <p className="mt-4 text-sm text-echo-text-muted">
-              Added on {new Date(company.createdAt).toLocaleDateString()}
+            <p className="mt-2 font-display text-7xl leading-none tracking-tight text-echo-border">
+              --
             </p>
-
-            <div className="mt-6 rounded-xl border border-echo-border bg-echo-bg p-5">
-              <p className="text-sm text-echo-text-muted">GEO Score</p>
-              {score && score.totalEchoes > 0 ? (
-                <>
-                  <p className="font-display text-5xl">{Math.round(score.geoScore)}%</p>
-                  <p className="mt-1 text-sm text-echo-text-muted">
-                    {company.name} was mentioned in {score.mentionedCount} of {score.totalEchoes} AI answers.
-                  </p>
-                </>
-              ) : (
-                <p className="mt-1 text-echo-text-muted">
-                  No runs yet. Click Run all to get your score.
-                </p>
-              )}
-
-              <button
-                onClick={handleRunAll}
-                disabled={running}
-                className="mt-4 rounded-full bg-white px-5 py-2 text-black disabled:opacity-50"
-              >
-                {running ? 'Running all prompts...' : 'Run all prompts'}
-              </button>
-              {running && (
-                <p className="mt-2 text-sm text-echo-text-muted">
-                  This can take up to a minute. Please keep this page open.
-                </p>
-              )}
-              {runMessage && !running && (
-                <p className="mt-2 text-sm text-echo-text-muted">{runMessage}</p>
-              )}
-
-                            <details className="mt-4 text-sm text-echo-text-muted">
-                <summary className="cursor-pointer underline">How is this score calculated?</summary>
-                <div className="mt-3 space-y-2">
-                  <p>
-                    1. Echoly asks the AI each of your prompts the way a real customer would, without
-                    naming your brand.
-                  </p>
-                  <p>2. It saves every answer and checks whether your brand name appears in it.</p>
-                  <p>
-                    3. Score = answers that mention your brand / total answers. For example, 2 of 6
-                    answers is 33%.
-                  </p>
-                  <p>
-                    4. It also reads the tone around your brand and lists the brands the AI recommended,
-                    with your position in that list.
-                  </p>
-                  <p>
-                    Good to know: this is one AI engine (Gemini), and answers can change a little between
-                    runs, so treat it as a snapshot you re-run over time.
-                  </p>
-                </div>
-              </details>
-            </div>
-
-            <div className="mt-6 flex gap-3">
-              <button onClick={startEdit} className="rounded-full border border-echo-border px-5 py-2">
-                Edit
-              </button>
-              <Link
-                to={`/company/${id}/competitors`}
-                className="rounded-full border border-echo-border px-5 py-2"
-              >
-                Competitors
-              </Link>
-              <Link
-                to={`/company/${id}/prompts`}
-                className="rounded-full border border-echo-border px-5 py-2"
-              >
-                Prompts
-              </Link>
-              <Link
-  to={`/company/${id}/results`}
-  className="rounded-full border border-echo-border px-5 py-2"
->
-  Results
-</Link>
-            </div>
+            <p className="mt-3 max-w-md text-echo-text-muted">
+              No answers checked yet. Run your prompts to get a score.
+            </p>
           </>
         )}
+
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <Button onClick={handleRunAll} disabled={running}>
+            {running ? 'Running all prompts...' : 'Run all prompts'}
+          </Button>
+          {running && (
+            <p className="text-sm text-echo-text-muted">
+              This can take up to a minute. Keep this page open.
+            </p>
+          )}
+          {runMessage && !running && (
+            <p className="text-sm text-echo-text-muted">{runMessage}</p>
+          )}
+        </div>
+      </Card>
+
+      {/* Two supporting numbers, so the score has context instead of standing alone. */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Card className="p-6">
+          <p className="text-sm text-echo-text-muted">Answers checked</p>
+          <p className="mt-1 font-display text-3xl">{hasRuns ? score.totalEchoes : 0}</p>
+        </Card>
+        <Card className="p-6">
+          <p className="text-sm text-echo-text-muted">Answers mentioning you</p>
+          <p className="mt-1 font-display text-3xl">{hasRuns ? score.mentionedCount : 0}</p>
+        </Card>
       </div>
-    </div>
+
+      {/* Only shown when there is something to say. No "no description yet". */}
+      {company.description && (
+        <Card className="mt-4 p-6">
+          <p className="mb-2 text-sm text-echo-text-muted">About</p>
+          <p className="leading-relaxed">{company.description}</p>
+        </Card>
+      )}
+
+      <details className="mt-8 text-sm text-echo-text-muted">
+        <summary className="cursor-pointer hover:text-echo-text">
+          How is this score calculated?
+        </summary>
+        <div className="mt-4 max-w-2xl space-y-3 border-l border-echo-border pl-4">
+          <p>
+            1. Echoly asks the AI each of your prompts the way a real customer would, without naming
+            your brand.
+          </p>
+          <p>2. It saves every answer and checks whether your brand name appears in it.</p>
+          <p>
+            3. Score = answers that mention your brand / total answers. For example, 2 of 6 answers
+            is 33%.
+          </p>
+          <p>
+            4. It also reads the tone around your brand and lists the brands the AI recommended, with
+            your position in that list.
+          </p>
+          <p>
+            Good to know: this is one AI engine (Gemini), and answers can change a little between
+            runs, so treat it as a snapshot you re-run over time.
+          </p>
+        </div>
+      </details>
+    </>
   )
 }

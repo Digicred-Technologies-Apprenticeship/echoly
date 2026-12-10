@@ -27,13 +27,16 @@ router.post("/register", async (req, res) => {
 router.post("/login", async (req, res) => {
   try {
     const user = await User.findOne({ email: req.body.email });
-    if (!user) {
-      return res.status(404).json({ error: "User not found" });
-    }
 
-    const isMatch = await bcrypt.compare(req.body.password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ error: "Invalid credentials" });
+    // Unknown email and wrong password give the SAME reply on purpose.
+    // Saying "user not found" would let anyone test which email addresses
+    // are registered here, one guess at a time.
+    const isMatch = user
+      ? await bcrypt.compare(req.body.password, user.password)
+      : false;
+
+    if (!user || !isMatch) {
+      return res.status(401).json({ error: "Invalid email or password" });
     }
 
     const token = jwt.sign(

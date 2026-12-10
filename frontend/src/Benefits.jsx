@@ -19,8 +19,8 @@ function Benefits() {
   ]
 
   return (
-    <section className="bg-echo-bg px-8 py-24">
-      <p className="text-echo-accent text-sm tracking-wide text-center mb-3">GEO Visibility</p>
+    <section id="benefits" className="bg-echo-bg px-8 py-32">
+      <p className="mb-3 text-center text-sm tracking-widest text-echo-accent">GEO VISIBILITY</p>
       <h2 className="font-display font-bold text-echo-text text-3xl md:text-4xl text-center max-w-2xl mx-auto leading-tight">
         Get a clear view of your AI search visibility
       </h2>

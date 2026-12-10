@@ -23,7 +23,7 @@ function HowItWorks() {
   ]
 
   return (
-    <section className="bg-echo-panel px-8 py-24">
+    <section id="how-it-works" className="bg-echo-panel px-8 py-32">
       <h2 className="font-display font-bold text-echo-text text-3xl md:text-4xl text-center max-w-2xl mx-auto leading-tight">
         How Echoly works
       </h2>
