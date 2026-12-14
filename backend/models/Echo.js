@@ -32,4 +32,11 @@ const echoSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+// Every score and results lookup asks the same question: "the newest echoes
+// for these prompts". Without an index MongoDB scans the whole collection to
+// answer that. This index stores them already grouped by prompt and ordered
+// newest-first, so the query reads straight off it.
+echoSchema.index({ prompt: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Echo", echoSchema);

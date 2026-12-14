@@ -36,6 +36,31 @@ async function askWithRetry(text, tries = 3) {
 }
 
 // Cook ONE prompt: ask Gemini, analyse, save. Never throws, so one failure can't break the others.
+// Returns a Map of promptId -> that prompt's NEWEST echo.
+//
+// WHY THIS EXISTS: both /geoscore and /results used to loop over the prompts
+// and run `Echo.findOne` inside the loop. With 6 prompts that is 1 query for
+// the prompts plus 6 more for the echoes - 7 round trips to MongoDB Atlas.
+// With 100 prompts it is 101. That shape is called the N+1 query problem, and
+// it gets slower in direct proportion to your data.
+//
+// This fetches every echo for every prompt in ONE query, newest first, then
+// keeps the first one it sees per prompt - which is the newest, because the
+// query is already sorted. Two queries total, no matter how many prompts.
+async function newestEchoPerPrompt(prompts) {
+  const ids = prompts.map((p) => p._id);
+  if (ids.length === 0) return new Map();
+
+  const echoes = await Echo.find({ prompt: { $in: ids } }).sort({ createdAt: -1 });
+
+  const newest = new Map();
+  for (const echo of echoes) {
+    const key = String(echo.prompt);
+    if (!newest.has(key)) newest.set(key, echo); // first seen = newest
+  }
+  return newest;
+}
+
 async function runOnePrompt(prompt, company, competitorNames) {
   try {
     const answer = await askWithRetry(prompt.text);
@@ -228,12 +253,13 @@ router.get("/:id/geoscore", auth, async (req, res) => {
     }
 
     const prompts = await Prompt.find({ company: company._id });
+    const newest = await newestEchoPerPrompt(prompts);
 
     // count only the NEWEST answer for each prompt
     let total = 0;
     let mentioned = 0;
     for (const prompt of prompts) {
-      const echo = await Echo.findOne({ prompt: prompt._id }).sort({ createdAt: -1 });
+      const echo = newest.get(String(prompt._id));
       if (echo) {
         total++;
         if (echo.mentioned) mentioned++;
@@ -263,10 +289,12 @@ router.get("/:id/results", auth, async (req, res) => {
     const competitors = await Competitor.find({ company: company._id });
     const competitorNames = competitors.map((c) => c.name);
 
+    const newest = await newestEchoPerPrompt(prompts);
+
     const results = [];
     for (const prompt of prompts) {
-      // newest saved answer for this prompt (null if it was never run)
-      const echo = await Echo.findOne({ prompt: prompt._id }).sort({ createdAt: -1 });
+      // newest saved answer for this prompt (undefined if it was never run)
+      const echo = newest.get(String(prompt._id)) || null;
       let competitorsMentioned = [];
       let brands = [];
       let rank = null; // where your brand sits in the AI's list (1 = first)
