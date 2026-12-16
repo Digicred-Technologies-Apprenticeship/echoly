@@ -65,13 +65,15 @@ async function runOnePrompt(prompt, company, competitorNames) {
   try {
     const answer = await askWithRetry(prompt.text);
     const analysis = analyzeAnswer(answer, company.name, competitorNames);
+    const { brands, source } = await getBrands(answer);
     await Echo.create({
       prompt: prompt._id,
       engine: "gemini",
       responseText: answer,
       mentioned: analysis.mentioned,
       sentiment: analysis.sentiment,
-      brands: extractBrands(answer),
+      brands,
+      brandSource: source,
     });
     return {
       promptId: prompt._id,

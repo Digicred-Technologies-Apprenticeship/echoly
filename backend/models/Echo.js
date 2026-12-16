@@ -28,6 +28,15 @@ const echoSchema = new mongoose.Schema(
         brands: {
             type: [String],
             default: []
+        },
+        // How those brands were identified. "ai" means the model read the
+        // answer and returned them; "pattern" means the AI call failed and we
+        // fell back to text matching, which is less reliable. Stored so the
+        // app can be honest about which one produced a given list.
+        brandSource: {
+            type: String,
+            enum: ["ai", "pattern", "none"],
+            default: "none"
         }
     },
     { timestamps: true }

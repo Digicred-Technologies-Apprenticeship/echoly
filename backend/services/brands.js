@@ -136,4 +136,24 @@ function extractBrands(text) {
   return brands;
 }
 
-module.exports = { extractBrands };
+// The function the rest of the app should call.
+//
+// Asks the model first, because only the model can tell a brand from a
+// category heading. Falls back to the pattern matcher above if that call
+// fails - usually the daily quota - so a run still produces something useful
+// instead of nothing.
+async function getBrands(answerText) {
+  if (!answerText) return { brands: [], source: "none" };
+
+  try {
+    // required lazily so this file can still be unit-tested without an API key
+    const { extractBrandsWithAI } = require("./ai");
+    const brands = await extractBrandsWithAI(answerText);
+    return { brands, source: "ai" };
+  } catch (err) {
+    console.warn("Brand extraction fell back to pattern matching:", err.message);
+    return { brands: extractBrands(answerText), source: "pattern" };
+  }
+}
+
+module.exports = { extractBrands, getBrands };
